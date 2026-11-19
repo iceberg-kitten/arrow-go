@@ -655,6 +655,29 @@ func (b *RecordBuilder) unmarshalOne(dec *json.Decoder) (err error) {
 	return nil
 }
 
+// unmarshalBufferedOne decodes one complete row before parsing its fields.
+// Tokenizing a large input directly with goccy/go-json can repeatedly copy
+// the remaining document. Limiting field tokenization to a single row avoids
+// that quadratic cost. Callers reuse raw to avoid allocating it for every row.
+//
+// Only use this for our own decoders, which always enable UseNumber.
+// UnmarshalOne must still honor a caller's decoder configuration.
+func (b *RecordBuilder) unmarshalBufferedOne(dec *json.Decoder, raw *json.RawMessage) error {
+	if err := dec.Decode(raw); err != nil {
+		return err
+	}
+	err := b.UnmarshalJSON(*raw)
+	if err != nil {
+		// Field decoders report offsets relative to the row-local decoder.
+		// Preserve absolute JSON document offsets in type errors.
+		var typeErr *json.UnmarshalTypeError
+		if errors.As(err, &typeErr) {
+			typeErr.Offset += dec.InputOffset() - int64(len(*raw))
+		}
+	}
+	return err
+}
+
 // Unmarshal reads multiple rows from the decoder, calling UnmarshalOne in a
 // loop until dec.More() reports there are no more values. Like UnmarshalOne,
 // this honors decoder configuration such as UseNumber set by the caller.

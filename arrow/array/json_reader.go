@@ -70,6 +70,7 @@ func WithAllocator(mem memory.Allocator) Option {
 // interface as a matching reader for the csv reader.
 type JSONReader struct {
 	r      *json.Decoder
+	raw    json.RawMessage
 	schema *arrow.Schema
 
 	bldr *RecordBuilder
@@ -153,6 +154,7 @@ func (r *JSONReader) Release() {
 			r.bldr = nil
 		}
 		r.r = nil
+		r.raw = nil
 	}
 }
 
@@ -172,7 +174,7 @@ func (r *JSONReader) Next() bool {
 }
 
 func (r *JSONReader) readNext() bool {
-	r.err = r.bldr.UnmarshalOne(r.r)
+	r.err = r.bldr.unmarshalBufferedOne(r.r, &r.raw)
 	if r.err != nil {
 		r.done = true
 		if errors.Is(r.err, io.EOF) {
