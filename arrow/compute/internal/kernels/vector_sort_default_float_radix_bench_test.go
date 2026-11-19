@@ -30,8 +30,8 @@ import (
 func BenchmarkSortIndicesFloat64DefaultRadix(b *testing.B) {
 	const rows = 65536
 	for _, tc := range []struct {
-		name                 string
-		chunks, nulls, nans  int
+		name                string
+		chunks, nulls, nans int
 	}{
 		{"finite", 1, 0, 0},
 		{"nans", 1, 0, 97},
