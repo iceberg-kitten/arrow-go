@@ -172,7 +172,7 @@ func (r *JSONReader) Next() bool {
 }
 
 func (r *JSONReader) readNext() bool {
-	r.err = r.bldr.UnmarshalOne(r.r)
+	r.err = r.bldr.unmarshalOneBuffered(r.r)
 	if r.err != nil {
 		r.done = true
 		if errors.Is(r.err, io.EOF) {
