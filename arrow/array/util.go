@@ -261,7 +261,7 @@ func RecordFromJSON(mem memory.Allocator, schema *arrow.Schema, r io.Reader, opt
 		}
 
 		for dec.More() {
-			if err := bldr.UnmarshalOne(dec); err != nil {
+			if err := bldr.unmarshalOneBuffered(dec); err != nil {
 				return nil, dec.InputOffset(), fmt.Errorf("failed to decode json: %w", err)
 			}
 		}
@@ -275,7 +275,7 @@ func RecordFromJSON(mem memory.Allocator, schema *arrow.Schema, r io.Reader, opt
 	}
 
 	for {
-		if err := bldr.UnmarshalOne(dec); err != nil {
+		if err := bldr.unmarshalOneBuffered(dec); err != nil {
 			if errors.Is(err, io.EOF) {
 				break
 			}

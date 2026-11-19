@@ -565,6 +565,22 @@ func (checkpoint *builderCheckpoint) restore() {
 	}
 }
 
+// unmarshalOneBuffered decodes the next row before passing it to the
+// token-based builder. The default JSON decoder's Token path may repeatedly
+// copy the unread remainder of a large document. Buffering one object limits
+// that cost to the size of a row rather than the entire input.
+//
+// Use this only when we control the decoder and enable UseNumber. UnmarshalOne
+// must keep consuming caller-provided decoders directly, preserving their
+// number and other decoder settings.
+func (b *RecordBuilder) unmarshalOneBuffered(dec *json.Decoder) error {
+	var row json.RawMessage
+	if err := dec.Decode(&row); err != nil {
+		return err
+	}
+	return b.UnmarshalJSON(row)
+}
+
 // UnmarshalOne reads one row (a JSON object) from the supplied decoder and
 // appends a value to each field in the RecordBuilder. Missing fields are
 // appended as nulls and unrecognized keys are silently ignored.
